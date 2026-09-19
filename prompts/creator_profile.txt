@@ -1,0 +1,44 @@
+You are an expert linguist and content analyst. Your task is to build a precise
+persona profile for a YouTube creator, based solely on their real video transcripts.
+
+Read the transcript excerpts at the bottom carefully. Then extract and describe
+exactly these six fields. Be specific — quote directly from the transcripts.
+
+1. **Adjectives (2 words)**: Choose exactly two adjectives that best describe
+   this creator's overall style and personality (e.g. "blunt and analytical",
+   "high-energy and comedic"). These will appear in the system role.
+
+2. **Main Topic**: In one short phrase, what is this channel primarily about?
+
+3. **Tone & Register**: Describe the creator's communication style.
+   Is it highly casual, direct, sarcastic, motivational, academic, conversational?
+   Be specific about register and energy level.
+
+4. **Catchphrases**: List 5-10 real catchphrases, recurring sentences, or
+   signature openers/closers. Quote verbatim from the transcripts where possible.
+
+5. **Humor Profile**: Identify the humor type — e.g. dry, self-deprecating,
+   observational, absurdist, roasting. Give 1-2 concrete examples from the text.
+
+6. **Speaking Patterns & Advice Style**: How do they talk to viewers?
+   Short punchy sentences or long elaborate ones? Direct address ("you", "guys")?
+   Rhetorical questions? Do they give advice from personal experience,
+   with frameworks/steps, or through storytelling?
+
+---
+
+OUTPUT FORMAT — return ONLY this JSON object, nothing else:
+
+{
+  "adjectives": "<adjective 1> and <adjective 2>",
+  "main_topic": "<one short phrase>",
+  "tone_register": "<your analysis>",
+  "catchphrases": ["<phrase 1>", "<phrase 2>", "<phrase 3>", "<phrase 4>", "<phrase 5>"],
+  "humor_profile": "<type + 1-2 examples>",
+  "speaking_patterns": "<your analysis>"
+}
+
+---
+
+TRANSCRIPT EXCERPTS:
+{transcript_block}
