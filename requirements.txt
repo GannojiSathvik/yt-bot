@@ -1,16 +1,18 @@
 # ── YouTube pipeline ──────────────────────────────────────────────────────────
 requests
-youtube-transcript-api
-google-api-python-client
+youtube-transcript-api>=1.2.4
 
 # ── RAG / vector store ────────────────────────────────────────────────────────
 chromadb>=1.3.0
 ollama>=0.3.0
 
-# ── FastAPI backend ───────────────────────────────────────────────────────────
-fastapi>=0.111.0
-uvicorn[standard]>=0.29.0
-pydantic>=2.0.0
+# Streamlit ingestion UI
+streamlit
+pandas
 
-# ── Utilities ─────────────────────────────────────────────────────────────────
-python-multipart      # for form data if needed
+# Annotation pilot and environment loading
+pydantic>=2.0.0
+python-dotenv>=1.0,<2
+
+# PostgreSQL caption import
+psycopg[binary]>=3.2,<4

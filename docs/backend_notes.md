@@ -1,8 +1,6 @@
-# Salvaged from the deleted `backend/` (2026-09-19)
+# Backend design notes
 
-The agent-generated `backend/` package was deleted: 1,690 lines, never executed,
-four unconditional crashes, built to serve an Open WebUI integration we dropped.
-These three ideas from it were worth keeping.
+These proposals came from the retired backend. They are retained for future work.
 
 ## 1. Resumable embedding status
 
@@ -23,13 +21,13 @@ CREATE TABLE IF NOT EXISTS chunks (
 );
 ```
 
-Apply the same idea to transcript fetching — see the 846-empty-captions bug,
-where failure was silently stored as an empty string.
+Transcript fetching already tracks per-video outcomes in `transcript_attempts`.
+Embedding progress is separate and remains future work.
 
 ## 2. Channel filter on retrieval
 
 `retriever.py` searches the whole Chroma collection across all channels.
-With 4 creators in one store that returns the wrong creator's words.
+A channel filter would let users limit answers to one creator.
 
 ```python
 where_filter = {}
@@ -64,6 +62,3 @@ except json.JSONDecodeError:
     data = json.loads(obj_match.group(0))
 return CreatorProfileData(**data)
 ```
-
-Note: `prompts/creator_profile.txt` contains literal `{` `}` in its JSON example.
-Using `str.format()` on it raises KeyError. Escape as `{{` `}}` or use `.replace()`.

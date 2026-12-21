@@ -8,12 +8,8 @@ Type a question at the prompt and press Enter.
 Type 'exit' or 'quit' (or Ctrl+C) to stop.
 """
 
-import sys
-import os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-from rag import ask
 from config import EMBEDDING_MODEL, LLM_MODEL, TOP_K
+from rag import ask
 
 BANNER = f"""
 ╔══════════════════════════════════════════════════════════════╗

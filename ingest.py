@@ -10,16 +10,22 @@ SQLite (captions + videos)
 Does NOT modify the existing database schema.
 """
 
-import sqlite3
 import re
+import sqlite3
 import time
+
 import chromadb
 from ollama import Client as OllamaClient
 
 from config import (
-    DB_PATH, CHROMA_PATH, COLLECTION_NAME,
-    EMBEDDING_MODEL, OLLAMA_HOST,
-    CHUNK_SIZE, CHUNK_OVERLAP, EMBED_BATCH_SIZE,
+    CHROMA_PATH,
+    CHUNK_OVERLAP,
+    CHUNK_SIZE,
+    COLLECTION_NAME,
+    DB_PATH,
+    EMBED_BATCH_SIZE,
+    EMBEDDING_MODEL,
+    OLLAMA_HOST,
 )
 
 
@@ -49,8 +55,8 @@ def load_transcripts(db_path: str = DB_PATH) -> list:
 
     return [
         {
-            "video_id":   vid,
-            "title":      title or "Untitled",
+            "video_id": vid,
+            "title": title or "Untitled",
             "channel_id": channel_id or "",
             "transcript": transcript,
         }
@@ -135,7 +141,7 @@ def run_ingestion():
         raise SystemExit(1)
 
     # Step 2 — load SQLite
-    print(f"\n[2/5] Loading transcripts from SQLite...")
+    print("\n[2/5] Loading transcripts from SQLite...")
     print(f"      {DB_PATH}")
     records = load_transcripts()
     print(f"  OK  {len(records)} videos with transcripts")
@@ -149,16 +155,18 @@ def run_ingestion():
     for rec in records:
         cleaned = clean_text(rec["transcript"])
         for idx, chunk_content in enumerate(chunk_text(cleaned)):
-            all_chunks.append({
-                "id":       f"{rec['video_id']}_chunk_{idx}",
-                "document": chunk_content,
-                "metadata": {
-                    "video_id":   rec["video_id"],
-                    "channel_id": rec["channel_id"],
-                    "title":      rec["title"],
-                    "chunk_id":   idx,
-                },
-            })
+            all_chunks.append(
+                {
+                    "id": f"{rec['video_id']}_chunk_{idx}",
+                    "document": chunk_content,
+                    "metadata": {
+                        "video_id": rec["video_id"],
+                        "channel_id": rec["channel_id"],
+                        "title": rec["title"],
+                        "chunk_id": idx,
+                    },
+                }
+            )
     total_chunks = len(all_chunks)
     print(f"  OK  {total_chunks} chunks from {len(records)} videos")
 
@@ -212,7 +220,7 @@ def run_ingestion():
     # Spot-check — verify channel_id is now present in metadata
     peek = collection.get(limit=1, include=["documents", "metadatas"])
     if peek["ids"]:
-        sample_meta = peek['metadatas'][0]
+        sample_meta = peek["metadatas"][0]
         print(f"\n  Sample ID:         {peek['ids'][0]}")
         print(f"  Sample channel_id: {sample_meta.get('channel_id', '!! MISSING !!')}")
         print(f"  Sample title:      {sample_meta.get('title')}")

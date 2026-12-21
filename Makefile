@@ -1,78 +1,38 @@
-###############################################################################
-# Makefile — Creator Persona RAG dev shortcuts
-# Usage: make <target>
-###############################################################################
-
-.PHONY: help start stop install db-init pull-models api lint test clean
+.PHONY: help start install dev pull-models lint format test check clean
 
 help:
-	@echo ""
-	@echo "  Creator Persona RAG — Available commands"
-	@echo "  -----------------------------------------"
-	@echo "  make start        Start all services (Ollama + FastAPI)"
-	@echo "  make stop         Stop all services / free port 8000"
-	@echo "  make install      pip install -r requirements.txt"
-	@echo "  make db-init      Initialise / migrate the SQLite database"
-	@echo "  make pull-models  Pull required Ollama models"
-	@echo "  make api          Start FastAPI only (Ollama already running)"
-	@echo "  make lint         Compile-check all Python files"
-	@echo "  make test         Run pytest tests"
-	@echo "  make clean        Remove __pycache__ files"
-	@echo ""
+	@echo "make install      Install runtime dependencies"
+	@echo "make dev          Install runtime dependencies and Ruff"
+	@echo "make start        Launch the Streamlit ingestion UI"
+	@echo "make pull-models  Pull the configured Ollama embedding model"
+	@echo "make format       Sort imports and format Python files"
+	@echo "make check        Check lint, formatting and offline tests"
+	@echo "make clean        Remove project bytecode caches"
 
 start:
-	@bash start.sh
-
-stop:
-	@echo "Stopping services..."
-	@lsof -ti:8000 | xargs kill -9 2>/dev/null || true
-	@pkill -f "ollama serve" 2>/dev/null || true
-	@echo "Done."
+	python3 -m streamlit run app.py
 
 install:
-	pip install -r requirements.txt
+	python3 -m pip install -r requirements.txt
 
-db-init:
-	@python -c "\
-import sys; sys.path.insert(0, '.'); \
-from backend.db.database import init_db; \
-import config; \
-init_db(config.DB_PATH); \
-print('DB ready:', config.DB_PATH)"
+dev: install
+	python3 -m pip install ruff==0.13.1
 
 pull-models:
-	ollama pull nomic-embed-text:latest
+	ollama pull "$$(python3 -c 'from config import EMBEDDING_MODEL; print(EMBEDDING_MODEL)')"
 
-api:
-	@set -a && [ -f .env ] && . ./.env && set +a; \
-	uvicorn backend.main:app --host 0.0.0.0 --port $${API_PORT:-8000} --reload
+format:
+	ruff check --select I --fix .
+	ruff format .
 
 lint:
-	@python -m py_compile \
-		backend/main.py \
-		backend/dependencies.py \
-		backend/api/channels.py \
-		backend/api/ingestion.py \
-		backend/api/profiles.py \
-		backend/api/chat.py \
-		backend/services/llm_service.py \
-		backend/services/youtube_service.py \
-		backend/services/ingestion_service.py \
-		backend/services/embedding_service.py \
-		backend/services/retrieval_service.py \
-		backend/services/creator_profile_service.py \
-		backend/db/database.py \
-		backend/models/channel.py \
-		backend/models/video.py \
-		backend/models/chunk.py \
-		backend/models/creator_profile.py \
-		config.py
-	@echo "All files compile OK."
+	ruff check .
+	ruff format --check .
 
 test:
-	@pytest tests/ -v 2>/dev/null || echo "No tests yet."
+	python3 -B -m unittest discover -s tests
+
+check: lint test
 
 clean:
-	@find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	@find . -name "*.pyc" -delete 2>/dev/null || true
-	@echo "Cache cleared."
+	@rm -rf __pycache__ tests/__pycache__

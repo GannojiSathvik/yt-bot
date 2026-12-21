@@ -9,8 +9,11 @@ import chromadb
 from ollama import Client as OllamaClient
 
 from config import (
-    CHROMA_PATH, COLLECTION_NAME,
-    EMBEDDING_MODEL, OLLAMA_HOST, TOP_K,
+    CHROMA_PATH,
+    COLLECTION_NAME,
+    EMBEDDING_MODEL,
+    OLLAMA_HOST,
+    TOP_K,
 )
 
 
@@ -52,13 +55,15 @@ def retrieve(question: str, top_k: int = TOP_K) -> list:
         results["metadatas"][0],
         results["distances"][0],
     ):
-        chunks.append({
-            "text":     doc,
-            "video_id": meta.get("video_id", ""),
-            "title":    meta.get("title", "Unknown"),
-            "chunk_id": meta.get("chunk_id", 0),
-            "distance": dist,
-        })
+        chunks.append(
+            {
+                "text": doc,
+                "video_id": meta.get("video_id", ""),
+                "title": meta.get("title", "Unknown"),
+                "chunk_id": meta.get("chunk_id", 0),
+                "distance": dist,
+            }
+        )
 
     return chunks
 
@@ -69,6 +74,6 @@ if __name__ == "__main__":
     print(f"Query: {test_query}\n")
     results = retrieve(test_query)
     for i, r in enumerate(results, 1):
-        print(f"[{i}] \"{r['title']}\"  chunk={r['chunk_id']}  dist={r['distance']:.4f}")
+        print(f'[{i}] "{r["title"]}"  chunk={r["chunk_id"]}  dist={r["distance"]:.4f}')
         print(f"     {r['text'][:220]}...")
         print()

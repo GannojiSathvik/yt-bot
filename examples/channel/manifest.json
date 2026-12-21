@@ -1,0 +1,7 @@
+{
+  "channel_id": "demo",
+  "permission_ref": "synthetic-example",
+  "tracks": [
+    {"video_id":"video-a", "track_key":"manual-en", "language":"en", "path":"lesson.json"}
+  ]
+}

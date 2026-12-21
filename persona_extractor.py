@@ -22,8 +22,7 @@ from pathlib import Path
 from ollama import Client as OllamaClient
 
 # ── Project config ─────────────────────────────────────────────
-from config import DB_PATH, OLLAMA_HOST, LLM_MODEL
-
+from config import DB_PATH, LLM_MODEL, OLLAMA_HOST
 
 # ─────────────────────────────────────────────────────────────
 # PERSONA EXTRACTION PROMPT  (Option A — paste-ready for Open WebUI too)
@@ -153,6 +152,7 @@ not formatted like an essay.
 # DB helpers
 # ─────────────────────────────────────────────────────────────
 
+
 def _fetch_transcript_sample(
     channel_id: str,
     top_by_views: int = 5,
@@ -206,11 +206,13 @@ def _fetch_transcript_sample(
         vid_id, title, transcript = row
         if vid_id not in seen:
             seen.add(vid_id)
-            sample.append({
-                "video_id": vid_id,
-                "title": title,
-                "excerpt": transcript[:max_chars_per_video],
-            })
+            sample.append(
+                {
+                    "video_id": vid_id,
+                    "title": title,
+                    "excerpt": transcript[:max_chars_per_video],
+                }
+            )
 
     return sample
 
@@ -227,6 +229,7 @@ def _build_transcript_block(sample: list) -> str:
 # ─────────────────────────────────────────────────────────────
 # Core functions (importable from other modules)
 # ─────────────────────────────────────────────────────────────
+
 
 def extract_persona_profile(transcript_block: str) -> str:
     """
@@ -280,11 +283,11 @@ def _parse_persona_fields(raw_profile: str) -> dict:
         return ", ".join(b.strip() for b in bullets) if bullets else block
 
     return {
-        "adjectives":       _extract("Adjectives", raw_profile),
-        "main_topic":       _extract("Main Topic", raw_profile),
-        "tone_register":    _extract("Tone & Register", raw_profile),
-        "catchphrases":     _extract_bullets("Catchphrases", raw_profile),
-        "humor_profile":    _extract("Humor Profile", raw_profile),
+        "adjectives": _extract("Adjectives", raw_profile),
+        "main_topic": _extract("Main Topic", raw_profile),
+        "tone_register": _extract("Tone & Register", raw_profile),
+        "catchphrases": _extract_bullets("Catchphrases", raw_profile),
+        "humor_profile": _extract("Humor Profile", raw_profile),
         "speaking_patterns": _extract("Speaking Patterns & Advice Style", raw_profile),
     }
 
@@ -313,6 +316,7 @@ def generate_system_prompt(creator_name: str, raw_profile: str) -> str:
 # CLI entry point
 # ─────────────────────────────────────────────────────────────
 
+
 def main():
     parser = argparse.ArgumentParser(
         description="Extract creator persona from transcripts and generate a system prompt.",
@@ -324,30 +328,37 @@ def main():
         """),
     )
     parser.add_argument(
-        "--channel-id", required=True,
-        help="YouTube channel ID (UCxxxxxxxxxxxxxxxx) already ingested in the DB."
+        "--channel-id",
+        required=True,
+        help="YouTube channel ID (UCxxxxxxxxxxxxxxxx) already ingested in the DB.",
     )
     parser.add_argument(
-        "--creator-name", required=True,
-        help='Display name for the creator, e.g. "MKBHD" or "Ali Abdaal".'
+        "--creator-name",
+        required=True,
+        help='Display name for the creator, e.g. "MKBHD" or "Ali Abdaal".',
     )
     parser.add_argument(
-        "--top-k", type=int, default=5,
-        help="Number of top-view + most-recent videos to sample (default: 5 each)."
+        "--top-k",
+        type=int,
+        default=5,
+        help="Number of top-view + most-recent videos to sample (default: 5 each).",
     )
     parser.add_argument(
-        "--max-chars", type=int, default=3000,
-        help="Max characters per transcript excerpt (default: 3000)."
+        "--max-chars",
+        type=int,
+        default=3000,
+        help="Max characters per transcript excerpt (default: 3000).",
     )
     parser.add_argument(
-        "--output", default="system_prompt.txt",
-        help="File path to write the final system prompt (default: system_prompt.txt)."
+        "--output",
+        default="system_prompt.txt",
+        help="File path to write the final system prompt (default: system_prompt.txt).",
     )
     args = parser.parse_args()
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"  Persona Extractor -- {args.creator_name}")
-    print(f"{'='*60}\n")
+    print(f"{'=' * 60}\n")
 
     # 1. Fetch transcript sample from DB
     print(f"[1/4] Fetching transcript sample for channel: {args.channel_id}")
@@ -359,8 +370,7 @@ def main():
     )
 
     if not sample:
-        print("\nNo transcripts found for this channel. "
-              "Run the ingestion pipeline (app.py) first.")
+        print("\nNo transcripts found for this channel. Run the ingestion pipeline (app.py) first.")
         return
 
     print(f"     -> Sampled {len(sample)} unique videos.")

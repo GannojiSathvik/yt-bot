@@ -2,14 +2,14 @@
 rag.py — RAG Answer Generation
 
 Retrieves top-K transcript chunks from ChromaDB, assembles a strict
-context prompt, and calls mistral-small3.1 via Ollama to generate a
+context prompt, and calls the configured chat model via Ollama to generate a
 grounded, source-attributed answer.
 """
 
 from ollama import Client as OllamaClient
-from retriever import retrieve
-from config import OLLAMA_HOST, LLM_MODEL, TOP_K
 
+from config import LLM_MODEL, OLLAMA_HOST, TOP_K
+from retriever import retrieve
 
 # ── Strict RAG prompt ─────────────────────────────────────────
 # Model is instructed to use ONLY supplied context and to admit
@@ -35,33 +35,26 @@ USER QUESTION:
 ANSWER:"""
 
 
-def _build_context(chunks: list) -> str:
-    """Format retrieved chunks into a labelled context block."""
-    parts = [
-        f'[Source {i}: "{chunk["title"]}"]\n{chunk["text"]}'
-        for i, chunk in enumerate(chunks, 1)
-    ]
-    return "\n\n---\n\n".join(parts)
-
-
-def _dedup_sources(chunks: list) -> list:
-    """Return ordered, deduplicated list of source dicts."""
-    seen = set()
+def _build_context(chunks: list) -> tuple[str, list]:
+    """Number each video once, in the same order as the displayed citations."""
+    numbers = {}
     sources = []
+    parts = []
     for chunk in chunks:
-        key = chunk["video_id"]
-        if key not in seen:
-            seen.add(key)
-            sources.append({"title": chunk["title"], "video_id": chunk["video_id"]})
-    return sources
+        video_id = chunk["video_id"]
+        if video_id not in numbers:
+            sources.append({"title": chunk["title"], "video_id": video_id})
+            numbers[video_id] = len(sources)
+        parts.append(f'[Source {numbers[video_id]}: "{chunk["title"]}"]\n{chunk["text"]}')
+    return "\n\n---\n\n".join(parts), sources
 
 
 def ask(question: str, top_k: int = TOP_K) -> dict:
     """
     Full RAG pipeline:
-      1. Retrieve top-K chunks via nomic-embed-text + ChromaDB
+      1. Retrieve top-K chunks via the configured embedding model and ChromaDB
       2. Build context string
-      3. Send context + question to mistral-small3.1
+      3. Send context + question to the configured chat model
       4. Return structured result
 
     Returns:
@@ -75,14 +68,14 @@ def ask(question: str, top_k: int = TOP_K) -> dict:
     chunks = retrieve(question, top_k=top_k)
     if not chunks:
         return {
-            "answer":  "I couldn't find that information in the available transcripts.",
+            "answer": "I couldn't find that information in the available transcripts.",
             "sources": [],
-            "chunks":  [],
+            "chunks": [],
         }
 
     # ── Prompt ────────────────────────────────────────────────
-    context = _build_context(chunks)
-    prompt  = RAG_PROMPT.format(context=context, question=question)
+    context, sources = _build_context(chunks)
+    prompt = RAG_PROMPT.format(context=context, question=question)
 
     # ── Generate ──────────────────────────────────────────────
     ollama = OllamaClient(host=OLLAMA_HOST)
@@ -93,14 +86,15 @@ def ask(question: str, top_k: int = TOP_K) -> dict:
     answer = response.message.content.strip()
 
     return {
-        "answer":  answer,
-        "sources": _dedup_sources(chunks),
-        "chunks":  chunks,
+        "answer": answer,
+        "sources": sources,
+        "chunks": chunks,
     }
 
 
 if __name__ == "__main__":
     import sys
+
     q = " ".join(sys.argv[1:]) or "What topics are covered in these videos?"
     print(f"\nQuestion: {q}\n")
     result = ask(q)
